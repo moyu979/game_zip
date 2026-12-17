@@ -1,0 +1,34 @@
+{
+  "state_dir": "D:/GameDelta/state/rolling",
+  "work_dir": "C:/GameDelta/rolling",
+  "games": {
+    "原神": {
+      "source": "C:/Program Files/miHoYo Launcher/games/Genshin Impact Game",
+      "destination": "Z:/游戏打包/原神滚动归档"
+    },
+    "崩坏星穹铁道": {
+      "source": "C:/Program Files/miHoYo Launcher/games/Star Rail Game",
+      "destination": "Z:/游戏打包/崩坏星穹铁道滚动归档"
+    },
+    "绝区零": {
+      "source": "C:/Program Files/miHoYo Launcher/games/ZenlessZoneZero Game",
+      "destination": "Z:/游戏打包/绝区零滚动归档"
+    },
+    "鸣潮": {
+      "source": "C:/Program Files/Wuthering Waves/Wuthering Waves Game",
+      "destination": "Z:/游戏打包/鸣潮滚动归档"
+    },
+    "无限暖暖": {
+      "source": "C:/Program Files/InfinityNikki Launcher/InfinityNikki",
+      "destination": "Z:/游戏打包/无限暖暖滚动归档"
+    },
+    "蓝色星原旅谣": {
+      "source": "C:/AzurPromilia/AzurPromilia_Game",
+      "destination": "Z:/游戏打包/蓝色星原旅谣滚动归档"
+    },
+    "异环": {
+      "source": "C:/Program Files/Neverness To Everness",
+      "destination": "Z:/游戏打包/异环滚动归档"
+    }
+  }
+}

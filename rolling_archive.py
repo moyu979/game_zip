@@ -99,7 +99,12 @@ def catalog(roots, game, require_package=False):
             if require_package and not package.is_file():
                 continue
             if key in entries and entries[key][0] != record:
-                raise ValueError(f"conflicting receipt for {key}")
+                previous = entries[key][0]
+                same_archive = (previous.keys() == record.keys() and
+                                all(previous[field] == record[field] for field in record
+                                    if field not in {"package", "delivery"}))
+                if not same_archive or previous["package"] == record["package"]:
+                    raise ValueError(f"conflicting receipt for {key}")
             entries.setdefault(key, (record, package))
     return entries
 

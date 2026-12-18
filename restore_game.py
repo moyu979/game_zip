@@ -6,18 +6,20 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from rolling_archive import (DEFAULT_WORK, RECEIPT, SUFFIX, catalog, chain,
-                             copy_checked, read_receipt, receipt_path, zstd_path)
+from rolling_archive import (COMPRESSED_SUFFIX, DEFAULT_WORK, PACKAGE_SUFFIXES, RECEIPT,
+                             catalog, chain, copy_checked, read_receipt, receipt_path)
 from common import GIB, hash_file, publish
 from stream_archive import restore_stream
 
 
 def restore_chain(args):
     target = args.archive.resolve()
-    if target.name.endswith(SUFFIX):
-        target = receipt_path(target.parent, target.name.removesuffix(SUFFIX))
+    for suffix in PACKAGE_SUFFIXES:
+        if target.name.endswith(suffix):
+            target = receipt_path(target.parent, target.name.removesuffix(suffix))
+            break
     if not target.name.endswith(RECEIPT):
-        raise ValueError(f"expected a {SUFFIX} package or {RECEIPT} receipt")
+        raise ValueError(f"expected a .gdelta or .gdelta.zst package, or a {RECEIPT} receipt")
     target_record = read_receipt(target)
     roots = (target.parent, *(path.resolve() for path in args.search_dir))
     entries = catalog(roots, target_record["game"], require_package=True)
@@ -36,19 +38,19 @@ def restore_chain(args):
     work = args.work_dir.resolve()
     work.mkdir(parents=True, exist_ok=True)
     reserve = args.reserve_gib * GIB
-    zstd = zstd_path(args.zstd)
     with tempfile.TemporaryDirectory(prefix="restore-", dir=work) as scratch:
         job = Path(scratch)
         parent = parent_manifest = None
         for number, (record, package) in enumerate(ordered, 1):
             print(f"{number}/{len(ordered)} Restoring {record['archive_id']}", flush=True)
-            cached = job / "delivery.gdelta.zst"
+            compressed = package.name.endswith(COMPRESSED_SUFFIX)
+            cached = job / package.name
             try:
                 copy_checked(package, cached, record["delivery"], reserve)
                 restored = job / f"version-{number}"
                 checked = restore_stream(cached, parent, restored, reserve,
                                          {"id": record["tree_id"], "tar": record["tar"]},
-                                         parent_manifest, zstd)
+                                         parent_manifest, args.zstd if compressed else None)
             finally:
                 cached.unlink(missing_ok=True)
             info = checked["entries"].get("original.tar", {})
@@ -69,7 +71,7 @@ def restore_chain(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path, help=f"target {SUFFIX} or {RECEIPT}")
+    parser.add_argument("archive", type=Path, help=f"target .gdelta, .gdelta.zst, or {RECEIPT}")
     parser.add_argument("output", type=Path, nargs="?", help="path for the restored TAR")
     parser.add_argument("--verify-only", action="store_true", help="verify the chain without exporting a TAR")
     parser.add_argument("--search-dir", action="append", type=Path, default=[],

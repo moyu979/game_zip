@@ -17,7 +17,9 @@ from common import (Meter, checked, hash_file, parts, publish, read_json,
                     require_space, transfer, write_json)
 
 BLOCK = 256 * 1024
-SUFFIX = ".gdelta.zst"
+SUFFIX = ".gdelta"
+COMPRESSED_SUFFIX = ".gdelta.zst"
+PACKAGE_SUFFIXES = (COMPRESSED_SUFFIX, SUFFIX)
 RECEIPT = ".gdelta.commit.json"
 DEFAULT_STATE = Path(r"D:\GameDelta\state\rolling")
 DEFAULT_WORK = Path(r"C:\GameDelta\rolling")
@@ -73,7 +75,7 @@ def read_receipt(path):
     record = read_json(path)
     archive_id = component(record["archive_id"])
     if (record["schema"] != 1 or path.name != archive_id + RECEIPT
-            or record["package"] != archive_id + SUFFIX):
+            or record["package"] not in tuple(archive_id + suffix for suffix in PACKAGE_SUFFIXES)):
         raise ValueError(f"invalid rolling archive receipt: {path}")
     component(record["game"])
     if record["parent_id"] is not None:

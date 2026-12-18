@@ -30,7 +30,7 @@ def archive(args):
         folder.mkdir(parents=True, exist_ok=True)
         checked(folder)
     reserve = args.reserve_gib * GIB
-    zstd = zstd_path(args.zstd)
+    zstd = zstd_path(args.zstd) if args.tar_zst else None
     with locks(state, destination, game):
         entries = catalog((destination, state), game)
         parent = choose_parent(entries, args.parent_id)
@@ -48,11 +48,10 @@ def archive(args):
             stream = decoded_tar(source, zstd) if args.tar_zst else tar_stream(source)
             print("Streaming TAR into delivery and signature", flush=True)
             target = generate_stream(stream, parent["tree_id"] if parent else None,
-                                     signature, package, next_signature, args.level, reserve)
+                                     signature, package, next_signature, reserve)
             tar_info = target["entries"]["original.tar"]
             if args.expected_tar_sha512 and args.expected_tar_sha512.lower() != tar_info["sha512"]:
                 raise ValueError("source TAR SHA512 differs from the expected digest")
-            subprocess.run([zstd, "-q", "-t", "--", str(package)], check=True)
             record = {
                 "schema": 1,
                 "game": game,
@@ -122,7 +121,6 @@ def main():
     parser.add_argument("--work-dir", type=Path)
     parser.add_argument("--parent-id", help="choose an explicit parent when the catalog branches")
     parser.add_argument("--reserve-gib", type=int, default=60)
-    parser.add_argument("--level", type=int, default=6)
     parser.add_argument("--zstd", default="zstd")
     args = parser.parse_args()
     if args.reserve_gib < 0:

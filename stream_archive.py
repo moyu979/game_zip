@@ -12,7 +12,7 @@ import zstandard as zstd
 from pyfastcdc import FastCDC
 
 from common import encode, hash_file, publish, require_space, tree_id, write_json
-from rolling_archive import BLOCK, write_tar
+from rolling_archive import BLOCK, write_tar, zstd_path
 
 MAGIC = b"GDELTA2\0"
 NAME = "original.tar"
@@ -103,7 +103,7 @@ def write_json_record(writer, value):
     writer.write(U64.pack(len(data)) + data)
 
 
-def generate_stream(input_stream, parent, basis, package, signature, level, reserve):
+def generate_stream(input_stream, parent, basis, package, signature, reserve):
     partial = signature.with_suffix(".sqlite.partial")
     with partial.open("xb"):
         pass
@@ -126,9 +126,7 @@ def generate_stream(input_stream, parent, basis, package, signature, level, rese
                 WITHOUT ROWID;
         """)
         sink = stack.enter_context(package.open("xb"))
-        writer = stack.enter_context(zstd.ZstdCompressor(
-            level=level, threads=2, write_checksum=True).stream_writer(
-                GuardedOutput(sink, package, reserve), closefd=False))
+        writer = GuardedOutput(sink, package, reserve)
         writer.write(MAGIC)
         write_json_record(writer, {"parent": parent, "block": BLOCK})
         for chunk in FastCDC(BLOCK).cut_stream(source):
@@ -159,12 +157,15 @@ def generate_stream(input_stream, parent, basis, package, signature, level, rese
     return result
 
 
-def restore_stream(package, parent, output, reserve, reference, trusted_parent, binary):
-    subprocess.run([binary, "-q", "-t", "--", str(package)], check=True)
+def restore_stream(package, parent, output, reserve, reference, trusted_parent, compressed_zstd):
+    if compressed_zstd:
+        subprocess.run([zstd_path(compressed_zstd), "-q", "-t", "--", str(package)], check=True)
     with contextlib.ExitStack() as stack:
         packed = stack.enter_context(package.open("rb"))
-        reader = stack.enter_context(zstd.ZstdDecompressor().stream_reader(
-            packed, read_across_frames=True))
+        reader = packed
+        if compressed_zstd:
+            reader = stack.enter_context(zstd.ZstdDecompressor().stream_reader(
+                packed, read_across_frames=True))
         if exact(reader, len(MAGIC)) != MAGIC:
             raise ValueError("unsupported archive format")
         header = parse_json(reader)

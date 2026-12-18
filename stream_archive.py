@@ -104,6 +104,8 @@ def write_json_record(writer, value):
 
 
 def generate_stream(input_stream, parent, basis, package, signature, reserve):
+    if (parent is None) != (basis is None) or (package is None and basis is not None):
+        raise ValueError("invalid parent signature or signature-only request")
     partial = signature.with_suffix(".sqlite.partial")
     with partial.open("xb"):
         pass
@@ -125,10 +127,12 @@ def generate_stream(input_stream, parent, basis, package, signature, reserve):
             CREATE TABLE block (digest BLOB PRIMARY KEY, path TEXT, pos INTEGER, length INTEGER)
                 WITHOUT ROWID;
         """)
-        sink = stack.enter_context(package.open("xb"))
-        writer = GuardedOutput(sink, package, reserve)
-        writer.write(MAGIC)
-        write_json_record(writer, {"parent": parent, "block": BLOCK})
+        writer = None
+        if package is not None:
+            sink = stack.enter_context(package.open("xb"))
+            writer = GuardedOutput(sink, package, reserve)
+            writer.write(MAGIC)
+            write_json_record(writer, {"parent": parent, "block": BLOCK})
         for chunk in FastCDC(BLOCK).cut_stream(source):
             data = chunk.data
             length = len(data)
@@ -137,18 +141,20 @@ def generate_stream(input_stream, parent, basis, package, signature, reserve):
             digest = hashlib.sha256(data).digest()
             whole.update(data)
             db.execute("INSERT OR IGNORE INTO block VALUES (?,?,?,?)", (digest, NAME, size, length))
-            old = (old_db.execute("SELECT pos,length FROM block WHERE digest=? AND path=?",
-                                  (digest, NAME)).fetchone() if old_db else None)
-            if old and old[1] == length:
-                writer.write(b"O" + SPAN.pack(*old))
-            else:
-                writer.write(b"L" + U64.pack(length))
-                writer.write(data)
+            if writer is not None:
+                old = (old_db.execute("SELECT pos,length FROM block WHERE digest=? AND path=?",
+                                      (digest, NAME)).fetchone() if old_db else None)
+                if old and old[1] == length:
+                    writer.write(b"O" + SPAN.pack(*old))
+                else:
+                    writer.write(b"L" + U64.pack(length))
+                    writer.write(data)
             size += length
         result = manifest(size, whole.hexdigest())
-        writer.write(b"E")
-        write_json_record(writer, {"bytes": size, "sha512": whole.hexdigest(),
-                                   "id": result["id"]})
+        if writer is not None:
+            writer.write(b"E")
+            write_json_record(writer, {"bytes": size, "sha512": whole.hexdigest(),
+                                       "id": result["id"]})
         settings = {"format": 1, "id": result["id"], "algo": "fastcdc", "block": BLOCK}
         db.execute("INSERT INTO file VALUES (?,?,?)", (NAME, size, whole.hexdigest()))
         db.execute("INSERT INTO settings VALUES (?)", (encode(settings),))

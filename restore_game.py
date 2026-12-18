@@ -1,6 +1,7 @@
 """Restore an original TAR by replaying a rolling archive chain."""
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -12,8 +13,8 @@ from common import GIB, hash_file, publish
 from stream_archive import restore_stream
 
 
-def restore_chain(args):
-    target = args.archive.resolve()
+def resolve_chain(archive, search_dirs):
+    target = archive.resolve()
     for suffix in PACKAGE_SUFFIXES:
         if target.name.endswith(suffix):
             target = receipt_path(target.parent, target.name.removesuffix(suffix))
@@ -21,11 +22,17 @@ def restore_chain(args):
     if not target.name.endswith(RECEIPT):
         raise ValueError(f"expected a .gdelta or .gdelta.zst package, or a {RECEIPT} receipt")
     target_record = read_receipt(target)
-    roots = (target.parent, *(path.resolve() for path in args.search_dir))
+    roots = (target.parent, *(path.resolve() for path in search_dirs))
     entries = catalog(roots, target_record["game"], require_package=True)
     ordered = chain(entries, target_record["archive_id"])
     if ordered[-1][0] != target_record:
         raise ValueError("target differs from selected receipt")
+    return ordered
+
+
+def restore_chain(args):
+    ordered = resolve_chain(args.archive, args.search_dir)
+    target_record = ordered[-1][0]
     output = None
     if args.output:
         if args.output.is_symlink():
@@ -61,11 +68,15 @@ def restore_chain(args):
                 shutil.rmtree(parent)
             parent, parent_manifest = restored, checked
         if output:
-            partial = output.with_name(output.name + ".partial")
-            copy_checked(parent / "original.tar", partial, target_record["tar"], reserve)
-            if hash_file(partial) != target_record["tar"]:
-                raise ValueError(f"output readback checksum mismatch: {partial}")
-            publish(partial, output)
+            tar = parent / "original.tar"
+            if os.stat(tar).st_dev == os.stat(output.parent).st_dev:
+                publish(tar, output)
+            else:
+                partial = output.with_name(output.name + ".partial")
+                copy_checked(tar, partial, target_record["tar"], reserve)
+                if hash_file(partial) != target_record["tar"]:
+                    raise ValueError(f"output readback checksum mismatch: {partial}")
+                publish(partial, output)
     return {"verified": True, "output": str(output) if output else None, **target_record["tar"]}
 
 

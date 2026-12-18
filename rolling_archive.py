@@ -197,10 +197,11 @@ def commit_archive(local, destination, record, state):
     backups = signature_files(destination, record)
     if any(path.exists() for path in (final, receipt, *backups)):
         raise FileExistsError(f"archive name already in use: {final}")
+    items = [(local, final, "delivery")]
+    if state is not None:
+        items.extend(zip(signature_files(state, record), backups, ("signature", "signature_metadata")))
     staged = []
-    for source, target, key in zip(
-            (local, *signature_files(state, record)),
-            (final, *backups), ("delivery", "signature", "signature_metadata")):
+    for source, target, key in items:
         partial = target.with_name(f"{target.name}.{uuid.uuid4().hex}.partial")
         copy_checked(source, partial, record[key], 0)
         if hash_file(partial) != record[key]:

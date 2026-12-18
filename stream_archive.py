@@ -46,7 +46,7 @@ def dbopen(path):
 
 
 @contextlib.contextmanager
-def tar_stream(source):
+def tar_stream(source, excluded=(), include_root=False):
     read_fd, write_fd = os.pipe()
     with os.fdopen(read_fd, "rb") as reader, os.fdopen(write_fd, "wb") as writer:
         failures = []
@@ -54,7 +54,7 @@ def tar_stream(source):
         def produce():
             try:
                 with writer:
-                    write_tar(source, writer)
+                    write_tar(source, writer, excluded, include_root)
             except BaseException as error:
                 failures.append(error)
 

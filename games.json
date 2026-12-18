@@ -4,31 +4,59 @@
   "games": {
     "原神": {
       "source": "C:/Program Files/miHoYo Launcher/games/Genshin Impact Game",
-      "destination": "Z:/游戏打包/原神滚动归档"
+      "destination": "Z:/游戏打包/原神滚动归档",
+      "launcher": "米哈游启动器"
     },
     "崩坏星穹铁道": {
       "source": "C:/Program Files/miHoYo Launcher/games/Star Rail Game",
-      "destination": "Z:/游戏打包/崩坏星穹铁道滚动归档"
+      "destination": "Z:/游戏打包/崩坏星穹铁道滚动归档",
+      "launcher": "米哈游启动器"
     },
     "绝区零": {
       "source": "C:/Program Files/miHoYo Launcher/games/ZenlessZoneZero Game",
-      "destination": "Z:/游戏打包/绝区零滚动归档"
+      "destination": "Z:/游戏打包/绝区零滚动归档",
+      "launcher": "米哈游启动器"
     },
     "鸣潮": {
       "source": "C:/Program Files/Wuthering Waves/Wuthering Waves Game",
-      "destination": "Z:/游戏打包/鸣潮滚动归档"
+      "destination": "Z:/游戏打包/鸣潮滚动归档",
+      "launcher": "鸣潮启动器"
     },
     "无限暖暖": {
       "source": "C:/Program Files/InfinityNikki Launcher/InfinityNikki",
-      "destination": "Z:/游戏打包/无限暖暖滚动归档"
+      "destination": "Z:/游戏打包/无限暖暖滚动归档",
+      "launcher": "无限暖暖启动器"
     },
     "蓝色星原旅谣": {
       "source": "C:/AzurPromilia/AzurPromilia_Game",
-      "destination": "Z:/游戏打包/蓝色星原旅谣滚动归档"
+      "destination": "Z:/游戏打包/蓝色星原旅谣滚动归档",
+      "launcher": "蓝色星原旅谣启动器"
     },
     "异环": {
       "source": "C:/Program Files/Neverness To Everness",
       "destination": "Z:/游戏打包/异环滚动归档"
+    }
+  },
+  "launchers": {
+    "米哈游启动器": {
+      "source": "C:/Program Files/miHoYo Launcher",
+      "destination": "Z:/游戏打包/米哈游启动器归档",
+      "exclude_top_level": ["games"]
+    },
+    "鸣潮启动器": {
+      "source": "C:/Program Files/Wuthering Waves",
+      "destination": "Z:/游戏打包/鸣潮启动器归档",
+      "exclude_top_level": ["Wuthering Waves Game"]
+    },
+    "无限暖暖启动器": {
+      "source": "C:/Program Files/InfinityNikki Launcher",
+      "destination": "Z:/游戏打包/无限暖暖启动器归档",
+      "exclude_top_level": ["InfinityNikki"]
+    },
+    "蓝色星原旅谣启动器": {
+      "source": "C:/AzurPromilia",
+      "destination": "Z:/游戏打包/蓝色星原旅谣启动器归档",
+      "exclude_top_level": ["AzurPromilia_Game", "AppData"]
     }
   }
 }

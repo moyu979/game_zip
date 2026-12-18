@@ -35,9 +35,11 @@ def timestamp():
     return dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 
 
-def sorted_members(root):
+def sorted_members(root, excluded=frozenset(), *, casefold_order=False):
     casing = set()
-    for path in sorted(root.iterdir(), key=lambda item: item.name):
+    for path in sorted(root.iterdir(), key=lambda item: item.name.casefold() if casefold_order else item.name):
+        if path.name.casefold() in excluded:
+            continue
         component(path.name)
         if path.name.casefold() in casing:
             raise ValueError(f"case collision: {path}")
@@ -47,19 +49,25 @@ def sorted_members(root):
             raise ValueError(f"unsupported source member: {path}")
         yield path
         if stat.S_ISDIR(info.st_mode):
-            yield from sorted_members(path)
+            yield from sorted_members(path, casefold_order=casefold_order)
 
 
-def write_tar(game, file):
+def write_tar(game, file, excluded=(), include_root=False):
     checked(game)
     if not game.is_dir():
         raise NotADirectoryError(game)
     with tarfile.open(
             fileobj=file, mode="w|", bufsize=1024 * 1024,
             format=tarfile.PAX_FORMAT, dereference=True) as tar:
-        for path in sorted_members(game):
+        if include_root:
+            tar.add(game, arcname=component(game.name), recursive=False)
+        names = frozenset(component(name).casefold() for name in excluded)
+        for path in sorted_members(game, names, casefold_order=include_root):
             before = checked(path)
-            tar.add(path, arcname=path.relative_to(game).as_posix(), recursive=False)
+            relative = path.relative_to(game)
+            if include_root:
+                relative = Path(game.name) / relative
+            tar.add(path, arcname=relative.as_posix(), recursive=False)
             after = checked(path)
             if (before.st_size, before.st_mtime_ns, before.st_ino) != (
                     after.st_size, after.st_mtime_ns, after.st_ino):
